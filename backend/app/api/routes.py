@@ -10,9 +10,19 @@ from sqlalchemy.orm import Session
 from app.api.schemas import CVEListResponse, CVEOut
 from app.database.session import get_db
 from app.models.cve import CVE
+from app.scheduler.epss_ingest import ingest_epss_scores
+from app.scheduler.kev_ingest import ingest_kev_catalog
 from app.scheduler.nvd_ingest import ingest_recent_cves
+from app.scheduler.pipeline import run_full_ingest
 
 router = APIRouter()
+
+_SORT_FIELDS = {
+    "risk_score": CVE.risk_score,
+    "cvss_score": CVE.cvss_score,
+    "epss_score": CVE.epss_score,
+    "last_modified_at": CVE.last_modified_at,
+}
 
 
 class HealthResponse(BaseModel):
@@ -40,6 +50,9 @@ def list_cves(
     vendor: str | None = Query(None),
     severity: str | None = Query(None, description="LOW | MEDIUM | HIGH | CRITICAL"),
     known_exploited: bool | None = Query(None),
+    sort_by: str = Query(
+        "risk_score", description="risk_score | cvss_score | epss_score | last_modified_at"
+    ),
 ) -> CVEListResponse:
     query = db.query(CVE)
 
@@ -54,8 +67,9 @@ def list_cves(
         query = query.filter(CVE.known_exploited == known_exploited)
 
     total = query.count()
+    sort_column = _SORT_FIELDS.get(sort_by, CVE.risk_score)
     items = (
-        query.order_by(CVE.last_modified_at.desc())
+        query.order_by(sort_column.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
         .all()
@@ -72,11 +86,31 @@ def get_cve(cve_id: str, db: Session = Depends(get_db)) -> CVE:
     return cve
 
 
-@router.post("/admin/ingest", tags=["admin"])
-async def trigger_ingest(
+@router.post("/admin/ingest/nvd", tags=["admin"])
+async def trigger_nvd_ingest(
     days_back: int = Query(7, ge=1, le=120),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Manually kick off an NVD ingestion run (also runs on a schedule)."""
     count = await ingest_recent_cves(db, days_back=days_back)
     return {"ingested": count}
+
+
+@router.post("/admin/ingest/kev", tags=["admin"])
+async def trigger_kev_ingest(db: Session = Depends(get_db)) -> dict:
+    count = await ingest_kev_catalog(db)
+    return {"updated": count}
+
+
+@router.post("/admin/ingest/epss", tags=["admin"])
+async def trigger_epss_ingest(db: Session = Depends(get_db)) -> dict:
+    count = await ingest_epss_scores(db)
+    return {"updated": count}
+
+
+@router.post("/admin/ingest/all", tags=["admin"])
+async def trigger_full_ingest(
+    days_back: int = Query(7, ge=1, le=120),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Run NVD, then KEV, then EPSS ingestion in order (also runs on a schedule)."""
+    return await run_full_ingest(db, days_back=days_back)

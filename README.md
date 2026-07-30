@@ -53,4 +53,4 @@ All data comes from reputable public sources: [NIST NVD](https://nvd.nist.gov/),
 
 ## Status
 
-Milestone 1 complete: project scaffold, health endpoint, PostgreSQL + Docker setup, CI pipeline, linting, and automated tests. See the [roadmap](docs/architecture.md#roadmap).
+Milestone 3 complete: NVD/CISA KEV/FIRST EPSS ingestion pipeline, CVE search API, and a composite risk score. See the [roadmap](docs/architecture.md#roadmap).

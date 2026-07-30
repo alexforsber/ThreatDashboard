@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router as api_router
 from app.core.config import get_settings
 from app.database.session import Base, SessionLocal, engine
-from app.scheduler.nvd_ingest import ingest_recent_cves
+from app.scheduler.pipeline import run_full_ingest
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +21,9 @@ scheduler = AsyncIOScheduler()
 async def _run_scheduled_ingest() -> None:
     db = SessionLocal()
     try:
-        await ingest_recent_cves(db)
+        await run_full_ingest(db)
     except Exception:
-        logger.exception("Scheduled NVD ingestion failed")
+        logger.exception("Scheduled ingestion pipeline failed")
     finally:
         db.close()
 
