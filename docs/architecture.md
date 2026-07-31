@@ -28,6 +28,10 @@ The Threat Dashboard aggregates public cyber threat intelligence (NIST NVD, CISA
 
 **Ingestion runs NVD → KEV → EPSS, in that order.** KEV enriches CVEs NVD already pulled in and backfills any KEV-listed CVE NVD's recency window missed. EPSS runs last so risk scores reflect the freshest data from the same run. See `app/scheduler/pipeline.py`.
 
+**The map plots vendor origin, not attack origin.** NVD/KEV/EPSS carry no geographic or live-attack data — a "live attack map" over this data would be fabricated. `app/services/vendor_geo.py` maps a CVE's vendor to that company's HQ country (a small curated table), and the map is explicitly labeled as vendor origin. Rendered with Leaflet + free CARTO/OSM tiles (no API key or billing account required, unlike Google Maps).
+
+**Status colors (severity, KEV, risk tier) always ship with a text label, never color alone.** The four-color status set doesn't fully clear the CVD-safety gate that categorical chart palettes must clear (verified with the data-viz skill's validator) — this is expected for a small reserved status palette and is mitigated by always pairing the color with a label or icon (e.g. the severity badge text, the "⚠ KEV" text), never relying on hue by itself.
+
 **A dev proxy instead of hardcoded API URLs.** Vite proxies `/api` to the backend in development, so the frontend code contains no environment-specific URLs.
 
 **CORS restricted to the frontend origin.** Configured via `CORS_ORIGINS`, not `*`.
@@ -47,6 +51,6 @@ The Threat Dashboard aggregates public cyber threat intelligence (NIST NVD, CISA
 1. **Milestone 1 (done):** scaffold, health check, Docker, CI, tests
 2. **Milestone 2 (done):** NVD ingestion service + CVE list/search endpoints
 3. **Milestone 3 (done):** CISA KEV + EPSS enrichment, custom risk score
-4. **Milestone 4:** dashboard UI (charts, KPIs, map)
+4. **Milestone 4 (done):** dashboard UI (charts, KPIs, map)
 5. **Milestone 5:** daily report generation, AI summaries
 6. **Milestone 6:** auth, caching, cloud deployment

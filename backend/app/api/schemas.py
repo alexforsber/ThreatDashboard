@@ -26,3 +26,45 @@ class CVEListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class StatsSummary(BaseModel):
+    total_cves: int
+    known_exploited_count: int
+    critical_count: int
+    high_count: int
+    medium_count: int
+    low_count: int
+    avg_risk_score: float
+    added_last_7_days: int
+
+
+class TimelinePoint(BaseModel):
+    date: str
+    count: int
+
+
+class TimelineResponse(BaseModel):
+    items: list[TimelinePoint]
+
+
+class VendorCount(BaseModel):
+    vendor: str
+    count: int
+    avg_risk_score: float
+
+
+class TopVendorsResponse(BaseModel):
+    items: list[VendorCount]
+
+
+class VendorGeoPoint(BaseModel):
+    country: str
+    lat: float
+    lon: float
+    cve_count: int
+    avg_risk_score: float
+
+
+class VendorGeoResponse(BaseModel):
+    items: list[VendorGeoPoint]

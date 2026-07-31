@@ -2,7 +2,7 @@
 
 A cyber threat intelligence dashboard that aggregates public data — NIST NVD, CISA KEV, MITRE ATT&CK, and FIRST EPSS — to help analysts and policymakers understand the current threat landscape.
 
-**Stack:** FastAPI · SQLAlchemy · PostgreSQL · React · TypeScript · Tailwind CSS · Docker
+**Stack:** FastAPI · SQLAlchemy · PostgreSQL · React · TypeScript · Tailwind CSS · Recharts · Leaflet · Docker
 
 ## Quickstart (Docker)
 
@@ -53,4 +53,4 @@ All data comes from reputable public sources: [NIST NVD](https://nvd.nist.gov/),
 
 ## Status
 
-Milestone 3 complete: NVD/CISA KEV/FIRST EPSS ingestion pipeline, CVE search API, and a composite risk score. See the [roadmap](docs/architecture.md#roadmap).
+Milestone 4 complete: full dashboard UI — KPIs, Top Threats panel, searchable/filterable CVE table, historical trend and top-vendor charts, and a vendor-origin map. See the [roadmap](docs/architecture.md#roadmap).
