@@ -44,6 +44,15 @@ def test_list_cves_filters_by_vendor(client) -> None:
     assert body["items"][0]["vendor"] == "Cisco"
 
 
+def test_list_cves_filters_by_vendor_substring(client) -> None:
+    _seed("CVE-2026-0001", vendor="Microsoft")
+    _seed("CVE-2026-0002", vendor="Cisco")
+    resp = client.get("/api/v1/cves", params={"vendor": "cro"})  # substring of "Microsoft"
+    body = resp.json()
+    assert body["total"] == 1
+    assert body["items"][0]["vendor"] == "Microsoft"
+
+
 def test_list_cves_filters_by_known_exploited(client) -> None:
     _seed("CVE-2026-0001", known_exploited=True)
     _seed("CVE-2026-0002", known_exploited=False)

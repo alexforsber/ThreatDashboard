@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { CVE } from "../lib/api";
 import { formatDateTime } from "../lib/theme";
 import KevBadge from "./KevBadge";
@@ -10,12 +11,30 @@ interface CveDetailDrawerProps {
 }
 
 export default function CveDetailDrawer({ cve, onClose }: CveDetailDrawerProps) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!cve) {
+      setVisible(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(id);
+  }, [cve]);
+
   if (!cve) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={onClose}>
+    <div
+      className={`fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${
+        visible ? "opacity-100" : "opacity-0"
+      }`}
+      onClick={onClose}
+    >
       <div
-        className="h-full w-full max-w-lg overflow-y-auto border-l border-line bg-panel p-6"
+        className={`h-full w-full max-w-lg overflow-y-auto border-l border-line/60 bg-panel p-6 shadow-2xl shadow-black/50 transition-transform duration-300 ease-out ${
+          visible ? "translate-x-0" : "translate-x-full"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -26,7 +45,11 @@ export default function CveDetailDrawer({ cve, onClose }: CveDetailDrawerProps) 
               <KevBadge active={cve.known_exploited} />
             </div>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300" aria-label="Close">
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-gray-500 transition-colors duration-150 hover:bg-surface hover:text-gray-100"
+            aria-label="Close"
+          >
             ✕
           </button>
         </div>
@@ -75,7 +98,7 @@ export default function CveDetailDrawer({ cve, onClose }: CveDetailDrawerProps) 
           href={`https://nvd.nist.gov/vuln/detail/${cve.id}`}
           target="_blank"
           rel="noreferrer"
-          className="mt-6 inline-block text-xs text-signal hover:underline"
+          className="mt-6 inline-block text-xs text-signal transition-colors duration-150 hover:text-signal/80 hover:underline"
         >
           View on NVD ↗
         </a>

@@ -17,16 +17,28 @@ async def ingest_recent_cves(db: Session, days_back: int = 7) -> int:
     client = NVDClient(api_key=settings.nvd_api_key)
     raw_records = await client.fetch_recent(days_back=days_back)
 
-    count = 0
+    parsed: list[dict] = []
     for raw in raw_records:
-        fields = parse_cve(raw)
-        cve = db.get(CVE, fields["id"])
+        try:
+            parsed.append(parse_cve(raw))
+        except (KeyError, TypeError, ValueError):
+            # One malformed record (unexpected NVD payload shape) shouldn't
+            # sink the whole batch — skip it and keep the rest.
+            logger.exception("Skipping malformed NVD record: %s", raw.get("id", "<unknown>"))
+
+    ids = [fields["id"] for fields in parsed]
+    existing = {cve.id: cve for cve in db.query(CVE).filter(CVE.id.in_(ids)).all()} if ids else {}
+
+    count = 0
+    for fields in parsed:
+        cve = existing.get(fields["id"])
         if cve:
             for key, value in fields.items():
                 setattr(cve, key, value)
         else:
             cve = CVE(**fields)
             db.add(cve)
+            existing[fields["id"]] = cve  # guards against duplicate ids within the same batch
 
         cve.risk_score = compute_risk_score(cve.cvss_score, cve.epss_score, cve.known_exploited)
         count += 1

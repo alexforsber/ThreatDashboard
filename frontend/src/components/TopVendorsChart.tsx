@@ -12,7 +12,7 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="rounded border border-line bg-panel px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-lg border border-line/60 bg-panel px-3 py-2 text-xs shadow-xl shadow-black/40">
       <p className="font-medium text-gray-100">{item.vendor}</p>
       <p className="mt-1 text-gray-400">
         {item.count} CVEs · avg risk {item.avg_risk_score.toFixed(0)}
@@ -31,7 +31,7 @@ export default function TopVendorsChart() {
   }, []);
 
   return (
-    <div className="rounded border border-line bg-panel p-4">
+    <div className="rounded-xl border border-line/60 bg-panel p-4 shadow-lg shadow-black/20">
       <p className="text-xs uppercase tracking-widest text-gray-500">Top Vendors by Tracked CVEs</p>
       <div className="mt-3 h-56">
         {!data ? (

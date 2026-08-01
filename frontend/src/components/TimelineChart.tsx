@@ -14,7 +14,7 @@ interface ChartTooltipProps {
 function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded border border-line bg-panel px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-lg border border-line/60 bg-panel px-3 py-2 text-xs shadow-xl shadow-black/40">
       <p className="text-gray-500">{label}</p>
       <p className="mt-1 font-medium text-gray-100">{payload[0].value} CVEs published</p>
     </div>
@@ -26,20 +26,29 @@ export default function TimelineChart() {
   const [data, setData] = useState<TimelinePoint[] | null>(null);
 
   useEffect(() => {
+    // Guard against rapidly switching ranges resolving out of order.
+    let cancelled = false;
     setData(null);
     fetchTimeline(days)
-      .then(setData)
-      .catch(() => setData([]));
+      .then((points) => {
+        if (!cancelled) setData(points);
+      })
+      .catch(() => {
+        if (!cancelled) setData([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [days]);
 
   return (
-    <div className="rounded border border-line bg-panel p-4">
+    <div className="rounded-xl border border-line/60 bg-panel p-4 shadow-lg shadow-black/20">
       <div className="flex items-center justify-between">
         <p className="text-xs uppercase tracking-widest text-gray-500">CVEs Published Over Time</p>
         <select
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="rounded border border-line bg-surface px-2 py-1 text-xs text-gray-300 focus:outline-none focus:ring-1 focus:ring-signal"
+          className="rounded-lg border border-line/60 bg-surface px-2 py-1 text-xs text-gray-300 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-signal"
         >
           {RANGE_OPTIONS.map((d) => (
             <option key={d} value={d}>

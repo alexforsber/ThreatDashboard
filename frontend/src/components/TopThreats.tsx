@@ -18,12 +18,12 @@ export default function TopThreats({ onSelect }: TopThreatsProps) {
   }, []);
 
   return (
-    <div className="rounded border border-line bg-panel">
-      <div className="border-b border-line px-4 py-3">
+    <div className="rounded-xl border border-line/60 bg-panel shadow-lg shadow-black/20">
+      <div className="border-b border-line/60 px-4 py-3">
         <p className="text-xs uppercase tracking-widest text-gray-500">Top Threats Today</p>
         <p className="mt-0.5 text-sm text-gray-400">Ranked by composite risk score</p>
       </div>
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line/60">
         {items === null &&
           Array.from({ length: 5 }).map((_, i) => (
             <li key={i} className="h-14 animate-pulse px-4 py-3" />
@@ -35,7 +35,7 @@ export default function TopThreats({ onSelect }: TopThreatsProps) {
           <li key={cve.id}>
             <button
               onClick={() => onSelect(cve)}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface/60"
+              className="group flex w-full items-center gap-3 border-l-2 border-transparent px-4 py-3 text-left transition-all duration-150 hover:border-l-signal hover:bg-surface/60 hover:pl-5"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">

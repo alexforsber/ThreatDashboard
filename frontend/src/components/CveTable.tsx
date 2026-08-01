@@ -16,11 +16,11 @@ const SORT_OPTIONS: { value: SortField; label: string }[] = [
 
 interface CveTableProps {
   onSelect: (cve: CVE) => void;
+  search: string;
 }
 
-export default function CveTable({ onSelect }: CveTableProps) {
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+export default function CveTable({ onSelect, search }: CveTableProps) {
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [vendor, setVendor] = useState("");
   const [severity, setSeverity] = useState("");
   const [knownExploitedOnly, setKnownExploitedOnly] = useState(false);
@@ -41,6 +41,12 @@ export default function CveTable({ onSelect }: CveTableProps) {
   }, [debouncedSearch, vendor, severity, knownExploitedOnly, sortBy]);
 
   useEffect(() => {
+    // Filters/pagination aren't debounced (only search is), so rapid
+    // changes — clicking Next twice, toggling KEV then severity — can have
+    // multiple requests in flight at once. Without this guard, a slower
+    // earlier response can resolve after a newer one and overwrite the
+    // table with stale results.
+    let cancelled = false;
     setLoading(true);
     fetchCves({
       page,
@@ -52,37 +58,50 @@ export default function CveTable({ onSelect }: CveTableProps) {
       sort_by: sortBy,
     })
       .then((res) => {
+        if (cancelled) return;
         setItems(res.items);
         setTotal(res.total);
       })
       .catch(() => {
+        if (cancelled) return;
         setItems([]);
         setTotal(0);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [page, debouncedSearch, vendor, severity, knownExploitedOnly, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="rounded border border-line bg-panel">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search CVE ID or description…"
-          className="min-w-[200px] flex-1 rounded border border-line bg-surface px-3 py-1.5 text-sm text-gray-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-signal"
-        />
+    <div className="rounded-xl border border-line/60 bg-panel shadow-lg shadow-black/20">
+      <div className="border-b border-line/60 px-4 py-3">
+        <p className="text-xs uppercase tracking-widest text-gray-500">All Tracked CVEs</p>
+        <p className="mt-0.5 text-sm text-gray-400">
+          {total.toLocaleString()} in the current filter
+          {search && (
+            <>
+              {" "}
+              for <span className="text-gray-200">"{search}"</span>
+            </>
+          )}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-line/60 px-4 py-3">
         <input
           value={vendor}
           onChange={(e) => setVendor(e.target.value)}
           placeholder="Vendor…"
-          className="w-36 rounded border border-line bg-surface px-3 py-1.5 text-sm text-gray-200 placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-signal"
+          className="w-36 rounded-lg border border-line/60 bg-surface px-3 py-1.5 text-sm text-gray-200 placeholder:text-gray-600 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-signal"
         />
         <select
           value={severity}
           onChange={(e) => setSeverity(e.target.value)}
-          className="rounded border border-line bg-surface px-2 py-1.5 text-sm text-gray-200 focus:outline-none focus:ring-1 focus:ring-signal"
+          className="rounded-lg border border-line/60 bg-surface px-2 py-1.5 text-sm text-gray-200 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-signal"
         >
           <option value="">All severities</option>
           {SEVERITIES.map((s) => (
@@ -96,14 +115,14 @@ export default function CveTable({ onSelect }: CveTableProps) {
             type="checkbox"
             checked={knownExploitedOnly}
             onChange={(e) => setKnownExploitedOnly(e.target.checked)}
-            className="rounded border-line bg-surface accent-alert"
+            className="rounded border-line/60 bg-surface accent-alert"
           />
           KEV only
         </label>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortField)}
-          className="rounded border border-line bg-surface px-2 py-1.5 text-sm text-gray-200 focus:outline-none focus:ring-1 focus:ring-signal"
+          className="rounded-lg border border-line/60 bg-surface px-2 py-1.5 text-sm text-gray-200 transition-colors duration-150 focus:outline-none focus:ring-1 focus:ring-signal"
         >
           {SORT_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -116,7 +135,7 @@ export default function CveTable({ onSelect }: CveTableProps) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wide text-gray-500">
+            <tr className="border-b border-line/60 text-xs uppercase tracking-wide text-gray-500">
               <th className="px-4 py-2 font-medium">CVE</th>
               <th className="px-4 py-2 font-medium">Severity</th>
               <th className="px-4 py-2 font-medium">Vendor / Product</th>
@@ -125,7 +144,7 @@ export default function CveTable({ onSelect }: CveTableProps) {
               <th className="px-4 py-2 font-medium">Published</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line/60">
             {loading &&
               Array.from({ length: 8 }).map((_, i) => (
                 <tr key={i}>
@@ -146,7 +165,7 @@ export default function CveTable({ onSelect }: CveTableProps) {
                 <tr
                   key={cve.id}
                   onClick={() => onSelect(cve)}
-                  className="cursor-pointer hover:bg-surface/60"
+                  className="cursor-pointer border-l-2 border-l-transparent transition-all duration-150 hover:border-l-signal hover:bg-surface/60"
                 >
                   <td className="px-4 py-2.5 font-mono text-gray-100">{cve.id}</td>
                   <td className="px-4 py-2.5">
@@ -169,13 +188,13 @@ export default function CveTable({ onSelect }: CveTableProps) {
         </table>
       </div>
 
-      <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-gray-500">
+      <div className="flex items-center justify-between border-t border-line/60 px-4 py-3 text-sm text-gray-500">
         <span>{total.toLocaleString()} CVEs</span>
         <div className="flex items-center gap-3">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded border border-line px-2 py-1 text-xs disabled:opacity-30"
+            className="rounded-lg border border-line/60 px-2 py-1 text-xs transition-colors duration-150 hover:border-signal/50 hover:text-gray-100 disabled:opacity-30 disabled:hover:border-line/60 disabled:hover:text-gray-500"
           >
             Prev
           </button>
@@ -185,7 +204,7 @@ export default function CveTable({ onSelect }: CveTableProps) {
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className="rounded border border-line px-2 py-1 text-xs disabled:opacity-30"
+            className="rounded-lg border border-line/60 px-2 py-1 text-xs transition-colors duration-150 hover:border-signal/50 hover:text-gray-100 disabled:opacity-30 disabled:hover:border-line/60 disabled:hover:text-gray-500"
           >
             Next
           </button>

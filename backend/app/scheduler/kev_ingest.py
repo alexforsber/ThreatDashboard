@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 async def ingest_kev_catalog(db: Session) -> int:
     entries = await fetch_kev_catalog()
+    ids = [entry["cveID"] for entry in entries if entry.get("cveID")]
+    existing = {cve.id: cve for cve in db.query(CVE).filter(CVE.id.in_(ids)).all()} if ids else {}
 
     count = 0
     for entry in entries:
@@ -25,7 +27,7 @@ async def ingest_kev_catalog(db: Session) -> int:
         if not cve_id:
             continue
 
-        cve = db.get(CVE, cve_id)
+        cve = existing.get(cve_id)
         if cve is None:
             cve = CVE(
                 id=cve_id,
@@ -34,6 +36,7 @@ async def ingest_kev_catalog(db: Session) -> int:
                 product=entry.get("product"),
             )
             db.add(cve)
+            existing[cve_id] = cve
 
         cve.known_exploited = True
         cve.risk_score = compute_risk_score(cve.cvss_score, cve.epss_score, True)

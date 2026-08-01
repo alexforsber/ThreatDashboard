@@ -70,7 +70,7 @@ def list_cves(
         like = f"%{search}%"
         query = query.filter(or_(CVE.id.ilike(like), CVE.description.ilike(like)))
     if vendor:
-        query = query.filter(CVE.vendor.ilike(vendor))
+        query = query.filter(CVE.vendor.ilike(f"%{vendor}%"))
     if severity:
         query = query.filter(CVE.cvss_severity == severity.upper())
     if known_exploited is not None:

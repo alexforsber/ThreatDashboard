@@ -16,6 +16,7 @@ from app.scheduler.pipeline import run_full_ingest
 logger = logging.getLogger(__name__)
 
 scheduler = AsyncIOScheduler()
+_startup_ingest_task: asyncio.Task | None = None
 
 
 async def _run_scheduled_ingest() -> None:
@@ -30,10 +31,13 @@ async def _run_scheduled_ingest() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _startup_ingest_task
     Base.metadata.create_all(bind=engine)
-    scheduler.add_job(_run_scheduled_ingest, "interval", hours=6, id="nvd_ingest")
+    scheduler.add_job(_run_scheduled_ingest, "interval", hours=6, id="full_ingest")
     scheduler.start()
-    asyncio.create_task(_run_scheduled_ingest())  # initial fill so the demo isn't empty
+    # Keep a reference — an unreferenced asyncio.Task can be garbage
+    # collected mid-run, silently killing the startup fill.
+    _startup_ingest_task = asyncio.create_task(_run_scheduled_ingest())
     yield
     scheduler.shutdown()
 

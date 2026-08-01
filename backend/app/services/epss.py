@@ -11,10 +11,13 @@ from __future__ import annotations
 import csv
 import gzip
 import io
+import logging
 
 import httpx
 
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
+
+logger = logging.getLogger(__name__)
 
 
 async def fetch_epss_scores() -> dict[str, float]:
@@ -29,4 +32,12 @@ async def fetch_epss_scores() -> dict[str, float]:
     lines = [line for line in text.splitlines() if not line.startswith("#")]
     reader = csv.DictReader(io.StringIO("\n".join(lines)))
 
-    return {row["cve"]: float(row["epss"]) for row in reader}
+    scores: dict[str, float] = {}
+    for row in reader:
+        try:
+            scores[row["cve"]] = float(row["epss"])
+        except (KeyError, ValueError, TypeError):
+            # A stray malformed row (bad float, missing column) shouldn't
+            # take down scoring for the other ~350k CVEs in the feed.
+            logger.warning("Skipping malformed EPSS row: %s", row)
+    return scores

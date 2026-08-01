@@ -15,7 +15,7 @@ export default function KpiRow() {
 
   if (error) {
     return (
-      <div className="rounded border border-line bg-panel p-4 text-sm text-gray-500">
+      <div className="rounded-xl border border-line/60 bg-panel p-4 text-sm text-gray-500 shadow-lg shadow-black/20">
         Couldn't load summary stats.
       </div>
     );
@@ -23,35 +23,35 @@ export default function KpiRow() {
 
   if (!stats) {
     return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="flex flex-col gap-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded border border-line bg-panel" />
+          <div key={i} className="h-28 animate-pulse rounded-xl border border-line/60 bg-panel" />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <StatTile label="Tracked CVEs" value={stats.total_cves.toLocaleString()} />
+    <div className="flex flex-col gap-3">
+      <StatTile label="Tracked CVEs" value={stats.total_cves} />
       <StatTile
         label="Known Exploited"
-        value={stats.known_exploited_count.toLocaleString()}
+        value={stats.known_exploited_count}
         accent={STATUS_COLORS.critical}
         sublabel="CISA KEV"
       />
       <StatTile
         label="Critical"
-        value={stats.critical_count.toLocaleString()}
+        value={stats.critical_count}
         accent={STATUS_COLORS.critical}
       />
+      <StatTile label="High" value={stats.high_count} accent={STATUS_COLORS.serious} />
       <StatTile
-        label="High"
-        value={stats.high_count.toLocaleString()}
-        accent={STATUS_COLORS.serious}
+        label="Avg Risk Score"
+        value={stats.avg_risk_score}
+        format={(n) => n.toFixed(1)}
       />
-      <StatTile label="Avg Risk Score" value={stats.avg_risk_score.toFixed(1)} />
-      <StatTile label="Added (7d)" value={stats.added_last_7_days.toLocaleString()} />
+      <StatTile label="Added (7d)" value={stats.added_last_7_days} />
     </div>
   );
 }
