@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchCves, type CVE, type SortField } from "../lib/api";
+import { cveExportUrl, fetchCves, type CVE, type SortField } from "../lib/api";
 import { formatDate } from "../lib/theme";
 import KevBadge from "./KevBadge";
 import RiskMeter from "./RiskMeter";
@@ -130,6 +130,19 @@ export default function CveTable({ onSelect, search }: CveTableProps) {
             </option>
           ))}
         </select>
+        <a
+          href={cveExportUrl({
+            search: debouncedSearch || undefined,
+            vendor: vendor || undefined,
+            severity: severity || undefined,
+            known_exploited: knownExploitedOnly ? true : undefined,
+            sort_by: sortBy,
+          })}
+          download
+          className="ml-auto rounded-lg border border-line/60 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors duration-150 hover:border-signal/50 hover:text-signal"
+        >
+          Export CSV
+        </a>
       </div>
 
       <div className="overflow-x-auto">

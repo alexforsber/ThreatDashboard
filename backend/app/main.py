@@ -12,6 +12,7 @@ from app.api.routes import router as api_router
 from app.core.config import get_settings
 from app.database.session import Base, SessionLocal, engine
 from app.scheduler.pipeline import run_full_ingest
+from app.scheduler.report_generator import generate_daily_report
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,8 @@ async def _run_scheduled_ingest() -> None:
     db = SessionLocal()
     try:
         await run_full_ingest(db)
+        # Regenerate today's briefing with the data this run just refreshed.
+        await generate_daily_report(db)
     except Exception:
         logger.exception("Scheduled ingestion pipeline failed")
     finally:

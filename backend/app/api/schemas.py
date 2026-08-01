@@ -68,3 +68,22 @@ class VendorGeoPoint(BaseModel):
 
 class VendorGeoResponse(BaseModel):
     items: list[VendorGeoPoint]
+
+
+class TopThreatRef(BaseModel):
+    id: str
+    vendor: str | None
+    product: str | None
+    risk_score: float | None
+    cvss_severity: str | None
+
+
+class DailyReportOut(BaseModel):
+    report_date: str  # YYYY-MM-DD
+    summary: str
+    generated_at: datetime
+    is_ai_generated: bool
+    total_cves: int
+    critical_count: int
+    known_exploited_count: int
+    top_threats: list[TopThreatRef]

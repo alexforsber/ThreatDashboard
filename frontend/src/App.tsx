@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { fetchHealth, type CVE, type HealthResponse } from "./lib/api";
 import CveDetailDrawer from "./components/CveDetailDrawer";
 import CveTable from "./components/CveTable";
+import DailyBriefing from "./components/DailyBriefing";
 import KpiRow from "./components/KpiRow";
 import SectionHeader from "./components/SectionHeader";
 import TimelineChart from "./components/TimelineChart";
 import TopThreats from "./components/TopThreats";
 import TopVendorsChart from "./components/TopVendorsChart";
 import VendorMap from "./components/VendorMap";
+import { formatRelativeTime, isStale } from "./lib/theme";
 
 type Status = "checking" | "online" | "offline";
 
@@ -81,9 +83,19 @@ export default function App() {
                   : "animate-pulse bg-gray-500"
             }`}
           />
-          {status === "online" && `API online${health ? " · " + health.service : ""}`}
-          {status === "offline" && "API unreachable"}
-          {status === "checking" && "Checking…"}
+          <span>
+            {status === "online" && `API online${health ? " · " + health.service : ""}`}
+            {status === "offline" && "API unreachable"}
+            {status === "checking" && "Checking…"}
+          </span>
+          {status === "online" && health && (
+            <span className={isStale(health.last_ingested_at) ? "text-alert" : "text-gray-500"}>
+              ·{" "}
+              {health.last_ingested_at
+                ? `Data ${formatRelativeTime(health.last_ingested_at)}`
+                : "No data ingested yet"}
+            </span>
+          )}
         </div>
       </header>
 
@@ -99,6 +111,10 @@ export default function App() {
         </main>
       ) : (
         <main className="mt-8 space-y-12">
+          <section>
+            <DailyBriefing />
+          </section>
+
           <section>
             <SectionHeader
               title="Today"

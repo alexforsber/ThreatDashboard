@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     # Optional; raises the NVD rate limit from 5 to 50 requests/30s.
     nvd_api_key: str | None = None
 
+    # Optional; when set, daily report summaries are written by Claude
+    # instead of the deterministic template. See app/services/summary.py.
+    anthropic_api_key: str | None = None
+
+    # Optional; when set, /admin/* routes require this value in the
+    # X-Admin-Api-Key header. Unset (the default) leaves them open, which
+    # matches today's zero-config local/demo setup. See app/core/security.py.
+    admin_api_key: str | None = None
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

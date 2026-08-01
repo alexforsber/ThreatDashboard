@@ -7,6 +7,7 @@ export interface HealthResponse {
   status: string;
   service: string;
   time: string;
+  last_ingested_at: string | null;
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
@@ -48,14 +49,27 @@ export interface CveListParams {
   sort_by?: SortField;
 }
 
-export async function fetchCves(params: CveListParams = {}): Promise<CveListResponse> {
+function toQueryString(params: object): string {
   const qs = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
+  const entries = Object.entries(params) as [string, string | number | boolean | undefined][];
+  for (const [key, value] of entries) {
     if (value !== undefined && value !== "") qs.set(key, String(value));
   }
-  const resp = await fetch(`${BASE}/cves?${qs.toString()}`);
+  return qs.toString();
+}
+
+export async function fetchCves(params: CveListParams = {}): Promise<CveListResponse> {
+  const resp = await fetch(`${BASE}/cves?${toQueryString(params)}`);
   if (!resp.ok) throw new Error(`Failed to fetch CVEs: ${resp.status}`);
   return resp.json();
+}
+
+// Same filters as fetchCves, minus pagination — the backend returns every
+// matching row (capped) as a CSV download rather than a page at a time.
+export type CveExportParams = Omit<CveListParams, "page" | "page_size">;
+
+export function cveExportUrl(params: CveExportParams = {}): string {
+  return `${BASE}/cves/export?${toQueryString(params)}`;
 }
 
 export interface StatsSummary {
@@ -113,4 +127,42 @@ export async function fetchVendorGeo(): Promise<VendorGeoPoint[]> {
   if (!resp.ok) throw new Error(`Failed to fetch vendor geo: ${resp.status}`);
   const data = await resp.json();
   return data.items;
+}
+
+export interface TopThreatRef {
+  id: string;
+  vendor: string | null;
+  product: string | null;
+  risk_score: number | null;
+  cvss_severity: string | null;
+}
+
+export interface DailyReport {
+  report_date: string;
+  summary: string;
+  generated_at: string;
+  is_ai_generated: boolean;
+  total_cves: number;
+  critical_count: number;
+  known_exploited_count: number;
+  top_threats: TopThreatRef[];
+}
+
+// Returns null (rather than throwing) when no report has been generated
+// yet, so the UI can show a "generate now" prompt instead of an error.
+export async function fetchLatestReport(): Promise<DailyReport | null> {
+  const resp = await fetch(`${BASE}/reports/latest`);
+  if (resp.status === 404) return null;
+  if (!resp.ok) throw new Error(`Failed to fetch latest report: ${resp.status}`);
+  return resp.json();
+}
+
+export async function generateReport(): Promise<DailyReport> {
+  const resp = await fetch(`${BASE}/admin/reports/generate`, { method: "POST" });
+  if (!resp.ok) throw new Error(`Failed to generate report: ${resp.status}`);
+  return resp.json();
+}
+
+export function reportMarkdownUrl(reportDate: string): string {
+  return `${BASE}/reports/${reportDate}/markdown`;
 }
